@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Phone, MessageCircle } from 'lucide-react';
+import { Phone, MessageCircle, Sparkles } from 'lucide-react';
 import { ProductCard } from '../components/ProductCard';
 import { PRODUCTS } from '../data';
 import { fetchProductAvailability } from '../lib/productAvailability';
@@ -25,6 +25,7 @@ export const Home: React.FC = () => {
       </div>
     </header>
     <main id="products-section" className="max-w-6xl mx-auto px-4 py-8">
+      <div className="mb-7 rounded-3xl border border-brand-border bg-white p-5 shadow-sm sm:flex sm:items-center sm:justify-between sm:gap-6"><div><p className="text-sm font-black text-brand-blue">WUD Free Skin Type Test</p><h2 className="mt-1 text-xl font-black">محتارة أي منتج يناسب بشرتك؟</h2><p className="mt-1 text-sm leading-6 text-brand-text-muted">اختبري نوع بشرتك مجاناً في دقائق، واحصلي على ترشيحات من منتجات وِد الفعلية.</p></div><button onClick={() => navigate('/skin-test')} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-blue px-5 py-3 text-sm font-black text-white hover:bg-brand-blue-dark sm:mt-0 sm:w-auto"><Sparkles size={17} /> اختبري نوع بشرتك مجاناً</button></div>
       <div className="mb-5"><p className="text-brand-blue font-bold text-sm">مختارات وِد</p><h1 className="text-2xl sm:text-3xl font-black text-brand-text">منتجات تناسب عنايتك</h1></div>
       <p className="text-xs font-bold text-brand-text-muted mb-3">{filteredProducts.length} منتجات</p>
       <div className="grid grid-cols-2 gap-3 sm:gap-5">{filteredProducts.map(product => <ProductCard key={product.id} product={product} isAvailable={availability[product.id] ?? product.stock > 0} />)}</div>
