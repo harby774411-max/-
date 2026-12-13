@@ -1,4 +1,5 @@
 import express from 'express';
+import { createHash } from 'node:crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
@@ -21,7 +22,8 @@ try {
 // In-memory idempotency cache to prevent duplicate webhook delivery
 const processedOrders = new Set<string>();
 const MAKE_WEBHOOK_FALLBACK = 'https://hook.eu1.make.com/hft85bliffldixrlakorrne1pq3b8j6f';
-const skinTestLeadKeys = new Map<string, number>();
+const skinTestAllowedResults = new Set(['عادية', 'دهنية', 'جافة', 'مختلطة']);
+const skinTestLeadId = (phoneDigits: string) => `wud_${createHash('sha256').update(`${process.env.SKIN_TEST_LEAD_ID_SECRET || 'wud-skin-test-lead-v1'}:${phoneDigits}`).digest('hex').slice(0, 32)}`;
 
 async function startServer() {
   const app = express();
@@ -72,8 +74,26 @@ async function startServer() {
       }
     })().catch(error => console.warn('[Make Webhook] Background task failed:', error));
   });
-  // Independent WUD Free Skin Type Test lead registration. It never touches orders or Telegram.
+  // Independent WUD Free Skin Type Test. It never touches orders or Telegram.
   app.post('/api/skin-test/leads', async (req, res) => {
+    const action = req.body?.action === 'update' ? 'update' : 'register';
+    const webhookUrl = process.env.SKIN_TEST_LEADS_WEBHOOK_URL;
+    if (!webhookUrl) return res.status(503).json({ success: false, error: 'خدمة التسجيل غير مهيأة حالياً.' });
+    if (action === 'update') {
+      const leadId = typeof req.body?.leadId === 'string' ? req.body.leadId.trim() : '';
+      const rowNumber = Number(req.body?.rowNumber);
+      const result = typeof req.body?.result === 'string' ? req.body.result.trim() : '';
+      if (!/^wud_[a-f0-9]{32}$/.test(leadId) || !Number.isInteger(rowNumber) || rowNumber <= 1 || !skinTestAllowedResults.has(result)) return res.status(400).json({ success: false, error: 'بيانات نتيجة الاختبار غير صالحة.' });
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      try {
+        const response = await fetch(webhookUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Lead-Event': 'skin-test.update', 'X-Idempotency-Key': `skin-test:${leadId}` }, body: JSON.stringify({ action, leadId, rowNumber, result }), signal: controller.signal });
+        const makeActualStatus = response.headers.get('make-actual-status');
+        if (!response.ok && makeActualStatus !== '200') return res.status(502).json({ success: false, error: 'تعذر حفظ نتيجة الاختبار حالياً.' });
+        return res.json({ success: true, leadId, rowNumber });
+      } catch (error: any) { console.warn('[WUD Skin Test] result update failed:', error?.message || error); return res.status(502).json({ success: false, error: 'تعذر حفظ نتيجة الاختبار حالياً.' }); }
+      finally { clearTimeout(timeout); }
+    }
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
     const whatsapp = typeof req.body?.whatsapp === 'string' ? req.body.whatsapp.replace(/[^\d+]/g, '') : '';
     const governorate = typeof req.body?.governorate === 'string' ? req.body.governorate.trim() : '';
@@ -81,18 +101,15 @@ async function startServer() {
     if (name.length < 2 || !/\p{L}/u.test(name)) return res.status(400).json({ success: false, error: 'الاسم غير صالح.' });
     if (!/^\+[1-9]\d{7,14}$/.test(whatsapp)) return res.status(400).json({ success: false, error: 'رقم واتساب غير صالح.' });
     if (!allowedGovernorates.has(governorate)) return res.status(400).json({ success: false, error: 'المحافظة غير صالحة.' });
-    const key = whatsapp.replace(/\D/g, '');
-    const previous = skinTestLeadKeys.get(key);
-    if (previous && Date.now() - previous < 1000 * 60 * 60 * 24 * 30) return res.json({ success: true, duplicate: true });
-    const webhookUrl = process.env.SKIN_TEST_LEADS_WEBHOOK_URL;
-    if (!webhookUrl) return res.status(503).json({ success: false, error: 'خدمة التسجيل غير مهيأة حالياً.' });
+    const leadId = skinTestLeadId(whatsapp.replace(/\D/g, ''));
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 3500);
     try {
-      const response = await fetch(webhookUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Lead-Event': 'skin-test.started', 'X-Idempotency-Key': `skin-test:${key}` }, body: JSON.stringify({ name, whatsapp, governorate }), signal: controller.signal });
-      if (!response.ok) return res.status(502).json({ success: false, error: 'تعذر تسجيل البيانات في الوقت الحالي.' });
-      skinTestLeadKeys.set(key, Date.now());
-      return res.json({ success: true });
+      const response = await fetch(webhookUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Lead-Event': 'skin-test.register', 'X-Idempotency-Key': `skin-test:${leadId}` }, body: JSON.stringify({ action: 'register', leadId, name, whatsapp, governorate }), signal: controller.signal });
+      const responseBody = await response.json().catch(() => ({}));
+      const rowNumber = Number(responseBody.rowNumber);
+      if (!response.ok || responseBody.success !== true || !Number.isInteger(rowNumber) || rowNumber <= 1) return res.status(502).json({ success: false, error: 'تعذر تسجيل البيانات في الوقت الحالي.' });
+      return res.json({ success: true, duplicate: responseBody.duplicate === true, leadId, rowNumber });
     } catch (error: any) {
       console.warn('[WUD Skin Test] lead registration failed:', error?.message || error);
       return res.status(502).json({ success: false, error: 'تعذر تسجيل البيانات في الوقت الحالي.' });

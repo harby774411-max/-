@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Droplets, HeartPulse, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PRODUCTS } from '../data';
@@ -7,6 +7,7 @@ import { calculateSkinTestResult } from '../lib/skinTestScoring';
 import { getSkinRecommendations } from '../lib/skinTestRecommendations';
 
 const API_ERROR = 'تعذر تسجيل بياناتك الآن. تحققي من الاتصال وحاولي مرة أخرى.';
+const PRIMARY_TYPE_LABELS: Record<string, string> = { normal: 'عادية', oily: 'دهنية', dry: 'جافة', combination: 'مختلطة' };
 
 export const SkinTestPage: React.FC = () => {
   const [step, setStep] = useState<'lead' | 'quiz' | 'result'>('lead');
@@ -16,6 +17,8 @@ export const SkinTestPage: React.FC = () => {
   const [history, setHistory] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [leadReference, setLeadReference] = useState<{ leadId: string; rowNumber: number } | null>(null);
+  const sentResultRef = useRef<string | null>(null);
   const result = useMemo(() => calculateSkinTestResult(answers), [answers]);
   const recommendations = useMemo(() => getSkinRecommendations(PRODUCTS, result), [result]);
   const question = SKIN_TEST_QUESTIONS.find((item) => item.id === questionId) || SKIN_TEST_QUESTIONS[0];
@@ -36,6 +39,8 @@ export const SkinTestPage: React.FC = () => {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok || !body.success) throw new Error(body.error || API_ERROR);
+      if (typeof body.leadId !== 'string' || !Number.isInteger(body.rowNumber) || body.rowNumber <= 1) throw new Error(API_ERROR);
+      setLeadReference({ leadId: body.leadId, rowNumber: body.rowNumber });
       setStep('quiz');
     } catch (submissionError) {
       setError(submissionError instanceof Error ? submissionError.message : API_ERROR);
@@ -56,6 +61,24 @@ export const SkinTestPage: React.FC = () => {
     setHistory((current) => current.slice(0, -1));
     setQuestionId(previous);
   }
+
+  useEffect(() => {
+    if (step !== 'result' || !leadReference || sentResultRef.current === leadReference.leadId) return;
+    const resultLabel = PRIMARY_TYPE_LABELS[result.primaryType];
+    if (!resultLabel) return;
+    sentResultRef.current = leadReference.leadId;
+    void fetch('/api/skin-test/leads', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'update', leadId: leadReference.leadId, rowNumber: leadReference.rowNumber, result: resultLabel }),
+    }).then(async (response) => {
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body.success) throw new Error(body.error || 'تعذر حفظ النتيجة في بيانات وِد.');
+    }).catch((updateError) => {
+      sentResultRef.current = null;
+      setError(updateError instanceof Error ? updateError.message : 'تعذر حفظ النتيجة في بيانات وِد.');
+    });
+  }, [leadReference, result.primaryType, step]);
 
   if (step === 'lead') return (
     <section className="min-h-screen bg-brand-cream px-4 py-10 sm:py-16" dir="rtl">

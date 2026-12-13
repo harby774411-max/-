@@ -1,0 +1,45 @@
+{
+  "majorDimension": "ROWS",
+  "range": "Leads!A1:D12",
+  "values": [
+    [
+      "حالة التواصل",
+      "اسم العميلة",
+      "رقم واتساب",
+      "المحافظة"
+    ],
+    [
+      "FALSE"
+    ],
+    [
+      "FALSE"
+    ],
+    [
+      "FALSE"
+    ],
+    [
+      "FALSE"
+    ],
+    [
+      "FALSE"
+    ],
+    [
+      "FALSE"
+    ],
+    [
+      "FALSE"
+    ],
+    [
+      "FALSE"
+    ],
+    [
+      "FALSE"
+    ],
+    [
+      "FALSE"
+    ],
+    [
+      "FALSE"
+    ]
+  ]
+}
