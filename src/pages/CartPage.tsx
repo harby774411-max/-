@@ -27,6 +27,15 @@ export const CartPage = () => {
   const [customGovName, setCustomGovName] = useState<string>('');
   const [deliveryType, setDeliveryType] = useState<'standard' | 'express'>('standard');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'transfer_kuraimi' | 'transfer_jeeb' | 'transfer_floosak' | 'transfer_onecash' | 'transfer_bank'>('cash');
+
+  const paymentMethodLabel = {
+    cash: 'الدفع نقداً عند الاستلام',
+    transfer_kuraimi: 'تحويل عبر الكريمي',
+    transfer_jeeb: 'تحويل عبر جيب',
+    transfer_floosak: 'تحويل عبر فلوسك',
+    transfer_onecash: 'تحويل عبر ون كاش',
+    transfer_bank: 'تحويل بنكي',
+  }[paymentMethod];
   
   const [formData, setFormData] = useState({
     fullName: '',
@@ -44,6 +53,7 @@ export const CartPage = () => {
     address: string;
     city: string;
     items: { name: string; quantity: number; price: number }[];
+    paymentMethod: string;
     isOutsideSanaa: boolean;
   } | null>(null);
 
@@ -188,6 +198,7 @@ export const CartPage = () => {
         address: `${cityName} - ${formData.address.trim()}`,
         city: cityName,
         items: items.map(i => ({ name: i.nameAr, quantity: i.quantity, price: i.price })),
+        paymentMethod: paymentMethodLabel,
         isOutsideSanaa
       });
 
@@ -295,18 +306,16 @@ export const CartPage = () => {
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <a
                 href={`https://wa.me/967781272125?text=${encodeURIComponent([
-                  'السلام عليكم متجر وِد ✨',
-                  'لقد قمت بإتمام طلب جديد عبر المتجر:',
+                  'السلام عليكم، متجر وِد هذه تفاصيل طلبي من المتجر لتأكيد التوصيل والدفع وضمان المنتج:',
                   '',
-                  `📦 *رقم الطلب:* ${completedOrder.orderId}`,
-                  `👤 *الاسم:* ${completedOrder.customerName}`,
-                  `📱 *رقم الهاتف:* ${completedOrder.phone}`,
-                  `📍 *المدينة والعنوان:* ${completedOrder.city} - ${completedOrder.address}`,
-                  '',
-                  '🛍️ *المنتجات المطلوبة:*',
-                  completedOrder.items.map(item => `• ${item.name} × ${item.quantity} — ${(item.price * item.quantity).toLocaleString()} ر.ي`).join('\n'),
-                  '',
-                  `💰 *المبلغ الإجمالي:* ${completedOrder.total.toLocaleString()} ر.ي`
+                  `رقم الطلب: ${completedOrder.orderId}`,
+                  `الاسم: ${completedOrder.customerName}`,
+                  `رقم الهاتف: ${completedOrder.phone}`,
+                  `المدينة والعنوان: ${completedOrder.address}`,
+                  `طريقة الدفع: ${completedOrder.paymentMethod}`,
+                  'المنتجات المطلوبة:',
+                  completedOrder.items.map(item => `اسم المنتج: ${item.name}، الكمية: ${item.quantity}، السعر: ${(item.price * item.quantity).toLocaleString()} ريال يمني`).join('\n'),
+                  `المبلغ الإجمالي: ${completedOrder.total.toLocaleString()} ريال يمني`
                 ].join('\n'))}`}
                 target="_blank" rel="noreferrer"
                 className="flex-1 bg-[#25D366] text-white py-3.5 rounded-2xl text-xs sm:text-sm font-bold arabic-text hover:bg-[#1ebe5d] transition-all shadow-xs cursor-pointer flex items-center justify-center gap-2"
