@@ -96,16 +96,13 @@ async function startServer() {
     }
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
     const whatsapp = typeof req.body?.whatsapp === 'string' ? req.body.whatsapp.replace(/[^\d+]/g, '') : '';
-    const governorate = typeof req.body?.governorate === 'string' ? req.body.governorate.trim() : '';
-    const allowedGovernorates = new Set(['أبين', 'عدن', 'البيضاء', 'الحديدة', 'الجوف', 'المحويت', 'المهرة', 'عمران', 'ذمار', 'حضرموت', 'حجة', 'إب', 'لحج', 'مأرب', 'ريمة', 'صعدة', 'صنعاء', 'شبوة', 'سقطرى', 'تعز', 'الضالع']);
     if (name.length < 2 || !/\p{L}/u.test(name)) return res.status(400).json({ success: false, error: 'الاسم غير صالح.' });
     if (!/^\+[1-9]\d{7,14}$/.test(whatsapp)) return res.status(400).json({ success: false, error: 'رقم واتساب غير صالح.' });
-    if (!allowedGovernorates.has(governorate)) return res.status(400).json({ success: false, error: 'المحافظة غير صالحة.' });
     const leadId = skinTestLeadId(whatsapp.replace(/\D/g, ''));
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 3500);
     try {
-      const response = await fetch(webhookUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Lead-Event': 'skin-test.register', 'X-Idempotency-Key': `skin-test:${leadId}` }, body: JSON.stringify({ action: 'register', leadId, name, whatsapp, governorate }), signal: controller.signal });
+      const response = await fetch(webhookUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Lead-Event': 'skin-test.register', 'X-Idempotency-Key': `skin-test:${leadId}` }, body: JSON.stringify({ action: 'register', leadId, name, whatsapp }), signal: controller.signal });
       const responseBody = await response.json().catch(() => ({}));
       const rowNumber = Number(responseBody.rowNumber);
       if (!response.ok || responseBody.success !== true || !Number.isInteger(rowNumber) || rowNumber <= 1) return res.status(502).json({ success: false, error: 'تعذر تسجيل البيانات في الوقت الحالي.' });

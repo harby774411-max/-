@@ -1,9 +1,8 @@
 import { createHash } from 'node:crypto';
 
-type LeadRequest = { action?: unknown; name?: unknown; whatsapp?: unknown; governorate?: unknown; leadId?: unknown; rowNumber?: unknown; result?: unknown };
+type LeadRequest = { action?: unknown; name?: unknown; whatsapp?: unknown; leadId?: unknown; rowNumber?: unknown; result?: unknown };
 type LeadResponse = { success: boolean; duplicate?: boolean; leadId?: string; rowNumber?: number; error?: string };
 
-const GOVERNORATES = new Set(['أبين', 'عدن', 'البيضاء', 'الحديدة', 'الجوف', 'المحويت', 'المهرة', 'عمران', 'ذمار', 'حضرموت', 'حجة', 'إب', 'لحج', 'مأرب', 'ريمة', 'صعدة', 'صنعاء', 'شبوة', 'سقطرى', 'تعز', 'الضالع']);
 const ALLOWED_RESULTS = new Set(['عادية', 'دهنية', 'جافة', 'مختلطة']);
 
 function json(res: any, status: number, body: LeadResponse) { res.status(status).setHeader('Content-Type', 'application/json'); return res.end(JSON.stringify(body)); }
@@ -41,13 +40,11 @@ export default async function handler(req: any, res: any) {
 
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   const whatsapp = typeof body.whatsapp === 'string' ? body.whatsapp.replace(/[^\d+]/g, '') : '';
-  const governorate = typeof body.governorate === 'string' ? body.governorate.trim() : '';
   if (name.length < 2 || !/\p{L}/u.test(name)) return json(res, 400, { success: false, error: 'الاسم غير صالح.' });
   if (!/^\+[1-9]\d{7,14}$/.test(whatsapp)) return json(res, 400, { success: false, error: 'رقم واتساب غير صالح.' });
-  if (!GOVERNORATES.has(governorate)) return json(res, 400, { success: false, error: 'المحافظة غير صالحة.' });
   const leadId = opaqueLeadId(whatsapp.replace(/\D/g, ''));
   try {
-    const response = await postToMake(webhookUrl, { action: 'register', leadId, name, whatsapp, governorate });
+    const response = await postToMake(webhookUrl, { action: 'register', leadId, name, whatsapp });
     const responseBody = await response.json().catch(() => ({}));
     const rowNumber = asRowNumber(responseBody.rowNumber);
     if (!response.ok || responseBody.success !== true || !rowNumber) return json(res, 502, { success: false, error: 'تعذر تسجيل البيانات في الوقت الحالي.' });
