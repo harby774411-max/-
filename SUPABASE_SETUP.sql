@@ -146,6 +146,18 @@ ALTER TABLE public.coupon_usages ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Public can read coupon usages" ON public.coupon_usages;
 CREATE POLICY "Public can read coupon usages" ON public.coupon_usages FOR SELECT USING (TRUE);
 
+-- The owner dashboard uses the store's existing lightweight admin gate,
+-- so coupon management must be available through the public Supabase client.
+ALTER TABLE public.coupons ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Public can read coupons" ON public.coupons;
+CREATE POLICY "Public can read coupons" ON public.coupons FOR SELECT USING (TRUE);
+DROP POLICY IF EXISTS "Public can insert coupons" ON public.coupons;
+CREATE POLICY "Public can insert coupons" ON public.coupons FOR INSERT WITH CHECK (TRUE);
+DROP POLICY IF EXISTS "Public can update coupons" ON public.coupons;
+CREATE POLICY "Public can update coupons" ON public.coupons FOR UPDATE USING (TRUE) WITH CHECK (TRUE);
+DROP POLICY IF EXISTS "Public can delete coupons" ON public.coupons;
+CREATE POLICY "Public can delete coupons" ON public.coupons FOR DELETE USING (TRUE);
+
 CREATE OR REPLACE FUNCTION public.increment_coupon_stats(
   p_code TEXT,
   p_sale NUMERIC,
