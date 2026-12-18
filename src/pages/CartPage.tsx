@@ -158,7 +158,7 @@ export const CartPage = () => {
 
       // createAndPersistOrder waits for the server ACK before showing success.
       const shippingLabel = isSanaaCity
-        ? (deliveryType === 'express' ? 'توصيل مستعجل خلال 12 ساعة (صنعاء)' : 'توصيل قياسي مجاني (صنعاء)')
+        ? (deliveryType === 'express' ? 'توصيل مستعجل خلال 3-12 ساعة (صنعاء)' : 'توصيل قياسي مجاني خلال 12-24 ساعة (صنعاء)')
         : (isSanaaRural ? 'توصيل ضواحي صنعاء (12-24 ساعة)' : `شحن المحافظات (${cityName}) - تكلفة الشحن منفصلة`);
 
       // Create and persist order immediately
@@ -492,7 +492,7 @@ export const CartPage = () => {
                                   onChange={() => setDeliveryType('standard')}
                                   className="accent-brand-blue"
                                 />
-                                <span>توصيل قياسي داخل صنعاء (خلال 24 ساعة)</span>
+                                <span>توصيل قياسي مجاني داخل صنعاء (خلال 12-24 ساعة)</span>
                               </div>
                               <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">مجاناً 🎁</span>
                             </label>
@@ -509,7 +509,7 @@ export const CartPage = () => {
                                   onChange={() => setDeliveryType('express')}
                                   className="accent-brand-blue"
                                 />
-                                <span>توصيل مستعجل (خلال 12 ساعة)</span>
+                                <span>توصيل مستعجل (خلال 3-12 ساعة)</span>
                               </div>
                               <span className="font-sans font-bold">1,500 ر.ي</span>
                             </label>
