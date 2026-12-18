@@ -159,7 +159,7 @@ export const CartPage = () => {
       // createAndPersistOrder waits for the server ACK before showing success.
       const shippingLabel = isSanaaCity
         ? (deliveryType === 'express' ? 'توصيل مستعجل خلال 12 ساعة (صنعاء)' : 'توصيل قياسي مجاني (صنعاء)')
-        : (isSanaaRural ? 'توصيل ضواحي صنعاء (24-48 ساعة)' : `شحن المحافظات (${cityName}) - تكلفة الشحن منفصلة`);
+        : (isSanaaRural ? 'توصيل ضواحي صنعاء (12-24 ساعة)' : `شحن المحافظات (${cityName}) - تكلفة الشحن منفصلة`);
 
       // Create and persist order immediately
       const newOrder = await createAndPersistOrder({
@@ -517,7 +517,7 @@ export const CartPage = () => {
                         ) : isSanaaRural ? (
                           <div className="p-3 bg-white rounded-2xl border border-brand-border text-xs flex items-center justify-between">
                             <div className="space-y-0.5">
-                              <span className="font-bold text-brand-text block">توصيل ضواحي صنعاء (24 - 48 ساعة)</span>
+                              <span className="font-bold text-brand-text block">توصيل ضواحي صنعاء (12 - 24 ساعة)</span>
                               <span className="text-[10px] text-brand-muted">متضمن ضواحي العاصمة المباشرة</span>
                             </div>
                             <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">مجاناً 🎁</span>

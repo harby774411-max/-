@@ -12,7 +12,7 @@ export const SKIN_TYPES = [
 export const SKIN_GOALS = [{ id: 'all', nameAr: 'جميع الأهداف' }, { id: 'glow', nameAr: 'النضارة' }, { id: 'hydration', nameAr: 'الترطيب' }, { id: 'whitening', nameAr: 'توحيد اللون' }, { id: 'cleansing', nameAr: 'التنقية' }];
 export const YEMEN_GOVERNORATES = [
   { id: 'sanaa', nameAr: 'صنعاء (أمانة العاصمة)', fee: 0, note: 'توصيل قياسي مجاني', expressAvailable: true },
-  { id: 'sanaa_rural', nameAr: 'ضواحي صنعاء', fee: 1500, note: 'خلال 24-48 ساعة', expressAvailable: false },
+  { id: 'sanaa_rural', nameAr: 'ضواحي صنعاء', fee: 1500, note: 'خلال 12-24 ساعة', expressAvailable: false },
   { id: 'other', nameAr: 'محافظة أخرى', fee: 3000, note: 'عبر شركات النقل المعتمدة', expressAvailable: false },
 ];
 export const WED_ROUTINES = [];
