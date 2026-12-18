@@ -187,7 +187,7 @@ export const CartPage = () => {
 
       const orderId = newOrder.orderNumber || newOrder.id;
       if (discountAmount > 0 && couponCode.trim()) {
-        void Promise.resolve(supabase.rpc('increment_coupon_stats', { p_code: couponCode.trim().toUpperCase(), p_sale: finalTotal, p_discount: discountAmount })).then(({ error }) => { if (error) console.warn('Coupon stats notice:', error); }).catch((error) => console.warn('Coupon stats notice:', error));
+        void Promise.resolve(supabase.rpc('increment_coupon_stats', { p_code: couponCode.trim().toUpperCase(), p_sale: finalTotal, p_discount: discountAmount, p_order_id: orderId, p_customer_name: formData.fullName.trim(), p_customer_phone: cleanPhone })).then(({ error }) => { if (error) console.warn('Coupon stats notice:', error); }).catch((error) => console.warn('Coupon stats notice:', error));
       }
 
       setCompletedOrder({

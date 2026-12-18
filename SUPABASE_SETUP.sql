@@ -124,3 +124,76 @@ DROP POLICY IF EXISTS "Public can insert product availability" ON public.product
 CREATE POLICY "Public can insert product availability" ON public.product_availability FOR INSERT WITH CHECK (TRUE);
 DROP POLICY IF EXISTS "Public can update product availability" ON public.product_availability;
 CREATE POLICY "Public can update product availability" ON public.product_availability FOR UPDATE USING (TRUE) WITH CHECK (TRUE);
+
+-- 7. Affiliate coupon commissions and per-order usage history
+ALTER TABLE public.coupons ADD COLUMN IF NOT EXISTS commission_per_use NUMERIC NOT NULL DEFAULT 500;
+ALTER TABLE public.coupons ADD COLUMN IF NOT EXISTS total_commission NUMERIC NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS public.coupon_usages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  coupon_id UUID NOT NULL REFERENCES public.coupons(id) ON DELETE CASCADE,
+  order_id TEXT NOT NULL,
+  customer_name TEXT NOT NULL,
+  customer_phone TEXT,
+  used_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  sale_amount NUMERIC NOT NULL,
+  discount_amount NUMERIC NOT NULL,
+  commission_amount NUMERIC NOT NULL,
+  UNIQUE (coupon_id, order_id)
+);
+
+ALTER TABLE public.coupon_usages ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Public can read coupon usages" ON public.coupon_usages;
+CREATE POLICY "Public can read coupon usages" ON public.coupon_usages FOR SELECT USING (TRUE);
+
+CREATE OR REPLACE FUNCTION public.increment_coupon_stats(
+  p_code TEXT,
+  p_sale NUMERIC,
+  p_discount NUMERIC,
+  p_order_id TEXT,
+  p_customer_name TEXT,
+  p_customer_phone TEXT
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_coupon public.coupons%ROWTYPE;
+  v_inserted INTEGER;
+  v_commission NUMERIC;
+BEGIN
+  SELECT * INTO v_coupon
+  FROM public.coupons
+  WHERE UPPER(code) = UPPER(p_code)
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN;
+  END IF;
+
+  v_commission := COALESCE(v_coupon.commission_per_use, 500);
+
+  INSERT INTO public.coupon_usages (
+    coupon_id, order_id, customer_name, customer_phone,
+    sale_amount, discount_amount, commission_amount
+  ) VALUES (
+    v_coupon.id, p_order_id, COALESCE(p_customer_name, 'غير مسجل'), p_customer_phone,
+    p_sale, p_discount, v_commission
+  )
+  ON CONFLICT (coupon_id, order_id) DO NOTHING;
+
+  GET DIAGNOSTICS v_inserted = ROW_COUNT;
+
+  IF v_inserted > 0 THEN
+    UPDATE public.coupons
+    SET usage_count = COALESCE(usage_count, 0) + 1,
+        total_sales = COALESCE(total_sales, 0) + COALESCE(p_sale, 0),
+        total_discount = COALESCE(total_discount, 0) + COALESCE(p_discount, 0),
+        total_commission = COALESCE(total_commission, 0) + v_commission,
+        last_used_at = NOW()
+    WHERE id = v_coupon.id;
+  END IF;
+END;
+$$;
